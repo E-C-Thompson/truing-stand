@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Truing Stand — Wheel 1</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* Canvas frame — dark ground matching P5 background color */
+    body {
+      background: #0d0d0f;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    /* ── Submit button ──────────────────────────────────────────
+       Floats over the bottom-right of the canvas.
+       Hidden (display:none) until sketch.js records the first
+       adjustment, then shown via showSubmitButton().
+       Uses .button class from style.css for consistent styling.
+    ─────────────────────────────────────────────────────────── */
+    #submit-wrap {
+      position: fixed;
+      bottom: 1.5rem;
+      right:  1.5rem;
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- p5.js + p5.sound (same CDN versions as original spoke-tension) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/p5.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/addons/p5.sound.min.js"></script>
+
+  <!-- ── Wheel 1 configuration ────────────────────────────────
+       Global object read by sketch.js in setup().
+       All three wheel HTML files share this same contract so
+       sketch.js never needs to know which file loaded it —
+       it only reads WHEEL_CONFIG.
+
+       startingTension: 32-element array of kgf values.
+         Even indices (0, 2, 4 …): drive side, right flange.
+           Healthy target: ~120 kgf.
+         Odd  indices (1, 3, 5 …): non-drive side, left flange.
+           Healthy target:  ~90 kgf.
+
+       Wheel 1 problem — single slack spoke:
+         Spoke 4 is at 75 kgf, well below the 80 kgf minimum.
+         It will render in COL_T_SLACK (cool blue-gray), visually
+         distinct from the warm amber/gold of healthy drive-side
+         spokes. All other spokes are within ±5 kgf of target.
+  ──────────────────────────────────────────────────────────── -->
+  <script>
+    const WHEEL_CONFIG = {
+      wheelNumber: 1,
+
+      startingTension: [
+        118, 90, 117, 91,  75, 89, 119, 90,   // spokes  0– 7  (spoke 4 = slack at 75)
+        120, 91, 118, 90, 117, 89, 119, 91,   // spokes  8–15
+        118, 90, 120, 89, 117, 91, 119, 90,   // spokes 16–23
+        118, 89, 120, 90, 117, 91, 119, 90    // spokes 24–31
+      ]
+    };
+  </script>
+
+  <!-- Submit button DOM element.
+       sketch.js calls showSubmitButton() to reveal it after the
+       first spoke adjustment. The onclick calls submitWheel(),
+       also defined in sketch.js. -->
+  <div id="submit-wrap">
+    <button id="submit-btn" class="button" onclick="submitWheel()">
+      Submit wheel
+    </button>
+  </div>
+
+  <script src="sketch.js"></script>
+</body>
+</html>

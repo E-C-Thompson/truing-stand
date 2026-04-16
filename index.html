@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Truing Stand</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Minimal Tracery-compatible implementation.
+       Supports createGrammar() + flatten() with #symbol# expansion.
+       Replaces the npm tracery-grammar package, which uses module.exports
+       and breaks in plain browser <script> tags. -->
+  <script>
+    const tracery = {
+      createGrammar(rules) {
+        return {
+          rules,
+          flatten(symbol) {
+            const key = symbol.replace(/^#|#$/g, '');
+            const options = this.rules[key];
+            if (!options || options.length === 0) return symbol;
+            const template = options[Math.floor(Math.random() * options.length)];
+            return template.replace(/#(\w+)#/g, (_, s) => this.flatten('#' + s + '#'));
+          }
+        };
+      }
+    };
+  </script>
+  <style>
+    /* ── Passage-level additions ────────────────────────────────── */
+
+    @keyframes passage-in {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0);   }
+    }
+
+    #passage {
+      animation: passage-in 0.35s ease;
+    }
+
+    /* Start page — push content down for a spare, weighted feel */
+    .title-card {
+      padding-top: 28vh;
+    }
+
+    .title-card h1 {
+      margin-bottom: 0.25em;
+    }
+
+    /* "Last wheel of the day." — dim setup line before nav link */
+    .setup-line {
+      margin-top: 0.6em;
+      font-size: 0.85rem;
+      color: var(--dim);
+    }
+
+    /* Nav — consistent spacing to next passage */
+    .nav {
+      margin-top: 2.5em;
+    }
+
+    /* End page Musson fragment — sits low, quiet */
+    .musson-fragment {
+      margin-top: 3.5em;
+      font-size: 0.85rem;
+      font-style: italic;
+      color: var(--dim);
+    }
+
+    /* Consequence text — three visually distinct tiers.
+       Differences confirm that localStorage is being read correctly.
+       good:       full off-white, italic  — positive, warm
+       acceptable: mid-tone, italic        — neutral, readable
+       poor:       dim, non-italic         — flat delivery, no inflection */
+    .consequence { font-style: italic; }
+
+    .consequence-good       { color: var(--text); }
+    .consequence-acceptable { color: #b0aca5;      }
+    .consequence-poor       { color: var(--dim); font-style: normal; }
+  </style>
+</head>
+
+<body>
+  <!--
+    index.html — The Truing Stand
+    Harlowe-style single-page narrative, hash-routed.
+
+    Passage IDs match the hash fragments the simulator writes on submit:
+      window.parent.location.href = 'index.html#result-wheel-N'
+
+    Navigation order:
+      start
+        → work-order-1 → [wheel1.html iframe] → result-wheel-1
+        → work-order-2 → [wheel2.html iframe] → result-wheel-2
+        → work-order-3 → [wheel3.html iframe] → result-wheel-3
+        → end
+  -->
+
+  <div id="passage" class="page" role="main" aria-live="polite"></div>
+
+  <script>
+    /* ============================================================
+       Consequence text — three tiers per wheel.
+       Populated by localStorage after each simulator run.
+       Keys:   'wheel1_result', 'wheel2_result', 'wheel3_result'
+       Values: 'good' | 'acceptable' | 'poor'
+       Default when simulator has not yet run: 'acceptable'
+    ============================================================ */
+
+    const CONSEQUENCES = {
+      1: {
+        good:       "Wheel ships. Customer emails two weeks later — smoothest commute they've had.",
+        acceptable: "Wheel ships. No complaints.",
+        poor:       "Customer calls back. Clicking sound on climbs. You'll need to look at it again."
+      },
+      2: {
+        good:       "Wheel ships. Customer takes it out on Sunday. No issues.",
+        acceptable: "Wheel ships. Slight tension imbalance remains but within rideable range.",
+        poor:       "Wheel is true but drive-side tension is too high. Rim shows stress. You rebuild it from scratch."
+      },
+      3: {
+        good:       "Clean build. You took your time. Wheel is straight and even. This one will last.",
+        acceptable: "Good enough. Tension variance is within range. Customer won't notice.",
+        poor:       "The wheel looks true but the tension is still all over the place. Six months from now this wheel will be a problem. You know it."
+      }
+    };
+
+    function getResult(n) {
+      return localStorage.getItem('wheel' + n + '_result') || 'acceptable';
+    }
+
+    function consequenceHTML(n) {
+      const result = getResult(n);
+      const text   = CONSEQUENCES[n][result];
+      return `<p class="consequence consequence-${result}">${text}</p>`;
+    }
+
+
+    /* ============================================================
+       Tracery work order grammar (from DESIGN.md)
+       generateWorkOrder() creates a fresh grammar instance each call
+       so the three work order pages generate independently.
+    ============================================================ */
+
+    const GRAMMAR_RULES = {
+      customer:   ['#name#'],
+      name:       ['J. Morrison', 'T. Nakamura', 'R. Osei', 'C. Dubois',
+                   'M. Ferreira', 'A. Singh', 'K. Lindqvist', 'D. Okafor',
+                   'T. Poga\u010dar', 'M. van der Poel', 'L. van Gilder',
+                   'K. Nieuwenhuis', 'M. Vollering', 'L. Kopecky',
+                   'P. Powless', 'K. Pidcock', 'A. Kiesenhofer',
+                   'C. Valter', 'M. Pidcock', 'S. S\u00f8ren',
+                   'L. Neal', 'B. King', 'L. Jargeau'],
+      bike_type:  ['road bike', 'commuter', 'gravel bike', 'touring build',
+                   'cyclocross build', 'fixed gear conversion',
+                   'Unbound 200 build', 'gravel race setup',
+                   '200-mile event wheel', 'mixed-surface race build'],
+      complaint:  ['reports lateral wobble at speed',
+                   'reports clicking sound on climbs',
+                   'reports wheel feels soft',
+                   'reports recent crash, wheel may be damaged',
+                   'reports spoke replaced by previous mechanic',
+                   'reports creaking under load',
+                   'no complaint \u2014 routine tension check requested',
+                   'reports rim feels out of round'],
+      history:    ['previously serviced elsewhere',
+                   'owner-built wheel, first professional inspection',
+                   'unknown build history',
+                   'wheel came with the bike, age unknown',
+                   'recently purchased secondhand',
+                   'customer attempted repair first',
+                   'wheel built for Unbound, raced once',
+                   'event wheel, unknown builder',
+                   'post-race inspection requested',
+                   'mechanic on call at Unbound, wheel came in mid-event'],
+      work_order: ['#customer# / #bike_type# / #complaint# / #history#']
+    };
+
+    function generateWorkOrder() {
+      const grammar = tracery.createGrammar(GRAMMAR_RULES);
+      return grammar.flatten('#work_order#');
+    }
+
+
+    /* ============================================================
+       Passages
+       Each entry: { html() → string, onEnter() → void (optional) }
+       Keys are bare hash values: 'start', 'work-order-1', etc.
+    ============================================================ */
+
+    const PASSAGES = {
+
+      /* ── START ─────────────────────────────────────────────── */
+
+      'start': {
+        html() {
+          return `
+            <div class="title-card">
+              <h1>The Truing Stand</h1>
+              <hr>
+              <p>Three wheels came in today.</p>
+              <p class="nav"><a href="#work-order-1">Begin</a></p>
+            </div>
+          `;
+        }
+      },
+
+
+      /* ── WORK ORDER: WHEEL 1 ────────────────────────────────── */
+
+      'work-order-1': {
+        html() {
+          return `
+            <h2>Wheel 1 of 3</h2>
+
+            <div class="work-order">
+              <div class="work-order__label">Work Order</div>
+
+              <!-- Populated by Tracery in onEnter() via generateWorkOrder() -->
+              <div class="work-order__body" id="wo-1">
+                [customer] / [bike type] / [complaint] / [history]
+              </div>
+            </div>
+
+            <div class="simulator-frame" id="frame-1" style="display:none">
+              <iframe id="iframe-1"
+                      title="Truing stand — wheel 1"
+                      height="700"
+                      scrolling="no">
+              </iframe>
+            </div>
+
+            <p class="sim-hint">Left-click to tighten &middot; right-click to loosen &middot; one quarter turn per click<br>
+            Target: trueness &lt;&nbsp;0.5&thinsp;mm &middot; tension variance &lt;&nbsp;12&thinsp;kgf per side<br>
+            Drive side target: ~120&thinsp;kgf &middot; Non-drive target: ~90&thinsp;kgf</p>
+            <p class="sim-hint">One spoke is critically slack. Find it and bring it up to tension.</p>
+
+            <p class="nav">
+              <button id="open-stand-1" class="button">Open the truing stand</button>
+            </p>
+          `;
+        },
+        onEnter() {
+          document.getElementById('wo-1').textContent = generateWorkOrder();
+          document.getElementById('open-stand-1').addEventListener('click', function () {
+            // Set src only on click — p5.js then initialises at the correct
+            // iframe dimensions rather than against a hidden (0×0) container.
+            document.getElementById('iframe-1').src = 'wheel1.html';
+            document.getElementById('frame-1').style.display = 'block';
+            this.style.display = 'none';
+          });
+        }
+      },
+
+
+      /* ── RESULT: WHEEL 1 ────────────────────────────────────── */
+
+      'result-wheel-1': {
+        html() {
+          return `
+            <h2>Wheel 1 of 3</h2>
+            <hr>
+            ${consequenceHTML(1)}
+            <p class="nav"><a href="#work-order-2">Next wheel</a></p>
+          `;
+        }
+      },
+
+
+      /* ── WORK ORDER: WHEEL 2 ────────────────────────────────── */
+
+      'work-order-2': {
+        html() {
+          return `
+            <h2>Wheel 2 of 3</h2>
+
+            <div class="work-order">
+              <div class="work-order__label">Work Order</div>
+
+              <!-- Populated by Tracery in onEnter() via generateWorkOrder() -->
+              <div class="work-order__body" id="wo-2">
+                [customer] / [bike type] / [complaint] / [history]
+              </div>
+            </div>
+
+            <div class="simulator-frame" id="frame-2" style="display:none">
+              <iframe id="iframe-2"
+                      title="Truing stand — wheel 2"
+                      height="700"
+                      scrolling="no">
+              </iframe>
+            </div>
+
+            <p class="sim-hint">Left-click to tighten &middot; right-click to loosen &middot; one quarter turn per click<br>
+            Target: trueness &lt;&nbsp;0.5&thinsp;mm &middot; tension variance &lt;&nbsp;12&thinsp;kgf per side<br>
+            Drive side target: ~120&thinsp;kgf &middot; Non-drive target: ~90&thinsp;kgf</p>
+            <p class="sim-hint">Three drive-side spokes are undertensioned. Correct them without throwing the wheel out of true.</p>
+
+            <p class="nav">
+              <button id="open-stand-2" class="button">Open the truing stand</button>
+            </p>
+          `;
+        },
+        onEnter() {
+          document.getElementById('wo-2').textContent = generateWorkOrder();
+          document.getElementById('open-stand-2').addEventListener('click', function () {
+            document.getElementById('iframe-2').src = 'wheel2.html';
+            document.getElementById('frame-2').style.display = 'block';
+            this.style.display = 'none';
+          });
+        }
+      },
+
+
+      /* ── RESULT: WHEEL 2 ────────────────────────────────────── */
+
+      'result-wheel-2': {
+        html() {
+          return `
+            <h2>Wheel 2 of 3</h2>
+            <hr>
+            ${consequenceHTML(2)}
+            <p class="setup-line">Last wheel of the day.</p>
+            <p class="nav"><a href="#work-order-3">Continue</a></p>
+          `;
+        }
+      },
+
+
+      /* ── WORK ORDER: WHEEL 3 ────────────────────────────────── */
+
+      'work-order-3': {
+        html() {
+          return `
+            <h2>Wheel 3 of 3</h2>
+
+            <div class="work-order">
+              <div class="work-order__label">Work Order</div>
+
+              <!-- Populated by Tracery in onEnter() via generateWorkOrder() -->
+              <div class="work-order__body" id="wo-3">
+                [customer] / [bike type] / [complaint] / [history]
+              </div>
+
+              <p style="margin-top:0.8em; color:var(--dim); font-size:0.85rem;">
+                Came in from another shop. Previous work visible.
+              </p>
+            </div>
+
+            <div class="simulator-frame" id="frame-3" style="display:none">
+              <iframe id="iframe-3"
+                      title="Truing stand — wheel 3"
+                      height="700"
+                      scrolling="no">
+              </iframe>
+            </div>
+
+            <p class="sim-hint">Left-click to tighten &middot; right-click to loosen &middot; one quarter turn per click<br>
+            Target: trueness &lt;&nbsp;0.5&thinsp;mm &middot; tension variance &lt;&nbsp;12&thinsp;kgf per side<br>
+            Drive side target: ~120&thinsp;kgf &middot; Non-drive target: ~90&thinsp;kgf</p>
+            <p class="sim-hint">This wheel looks true but tension is uneven throughout. Even it out without losing trueness.</p>
+
+            <p class="nav">
+              <button id="open-stand-3" class="button">Open the truing stand</button>
+            </p>
+          `;
+        },
+        onEnter() {
+          document.getElementById('wo-3').textContent = generateWorkOrder();
+          document.getElementById('open-stand-3').addEventListener('click', function () {
+            document.getElementById('iframe-3').src = 'wheel3.html';
+            document.getElementById('frame-3').style.display = 'block';
+            this.style.display = 'none';
+          });
+        }
+      },
+
+
+      /* ── RESULT: WHEEL 3 ────────────────────────────────────── */
+
+      'result-wheel-3': {
+        html() {
+          return `
+            <h2>Wheel 3 of 3</h2>
+            <hr>
+            ${consequenceHTML(3)}
+            <p class="nav"><a href="#end">&#x2192;</a></p>
+          `;
+        }
+      },
+
+
+      /* ── END ────────────────────────────────────────────────── */
+
+      'end': {
+        html() {
+          /* Reads all three localStorage results.
+             anyPoor is false when simulator hasn't run (all default
+             to 'acceptable'), so the good ending shows by default. */
+          const anyPoor = [1, 2, 3].some(n => getResult(n) === 'poor');
+
+          const endText = anyPoor
+            ? "Some days the work goes like that. You'll know better next time."
+            : "Three wheels out the door. You did good work today.";
+
+          return `
+            <hr>
+            <p>${endText}</p>
+            <p class="musson-fragment"><em>"the wheel is finished"</em></p>
+          `;
+        }
+      }
+
+    }; // end PASSAGES
+
+
+    /* ============================================================
+       Router
+       Hash-based navigation. Matches the simulator's redirect pattern:
+         window.parent.location.href = 'index.html#result-wheel-N'
+    ============================================================ */
+
+    function navigate() {
+      const hash    = window.location.hash.replace('#', '') || 'start';
+      const passage = PASSAGES[hash] || PASSAGES['start'];
+      const el      = document.getElementById('passage');
+
+      /* Re-trigger entrance animation on each passage change */
+      el.style.animation = 'none';
+      void el.offsetHeight; /* force reflow */
+      el.style.animation  = '';
+
+      el.innerHTML = passage.html();
+
+      if (typeof passage.onEnter === 'function') {
+        passage.onEnter();
+      }
+
+      window.scrollTo(0, 0);
+    }
+
+    window.addEventListener('hashchange', navigate);
+    window.addEventListener('DOMContentLoaded', navigate);
+  </script>
+</body>
+</html>

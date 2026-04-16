@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Truing Stand — Wheel 3</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      background: #0d0d0f;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    #submit-wrap {
+      position: fixed;
+      bottom: 1.5rem;
+      right:  1.5rem;
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/p5.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/addons/p5.sound.min.js"></script>
+
+  <!-- ── Wheel 3 configuration ────────────────────────────────
+       Wheel 3 problem — chaotic tension from a previous mechanic:
+         Spokes range from 100 to 129 kgf on drive side,
+         and 75 to 94 kgf on non-drive side.
+         Tension variance is high (drive range ~29 kgf, NDS range ~19 kgf).
+
+         The wheel LOOKS true (~0.24 mm max lateral deviation) because
+         the per-sector drive/non-drive imbalances are paired such that
+         they roughly cancel within each sector — alternating tight-drive +
+         adequate-nds / loose-drive + low-nds.
+
+         The user must even out tension across both sides while keeping
+         the wheel laterally true. Correcting tension will disturb trueness.
+         The iterative workflow of real wheel building.
+
+         Drive tensions (even spokes):  100–129 kgf
+         Non-drive tensions (odd spokes): 75–94 kgf
+
+         sectorDeviation(i) = ((D[i] - 120) - (N[i+1] - 90)) × 0.04
+         Each pair is designed so |dev| ≤ 0.24 mm.
+  ──────────────────────────────────────────────────────────── -->
+  <script>
+    const WHEEL_CONFIG = {
+      wheelNumber: 3,
+
+      startingTension: [
+        126,  91, 112,  82, 129,  94, 103,  78,   // spokes  0– 7
+        125,  90, 108,  83, 128,  93, 100,  75,   // spokes  8–15
+        124,  89, 105,  80, 127,  92, 101,  76,   // spokes 16–23
+        123,  88, 107,  82, 129,  94, 100,  75    // spokes 24–31
+      ]
+    };
+  </script>
+
+  <div id="submit-wrap">
+    <button id="submit-btn" class="button" onclick="submitWheel()">
+      Submit wheel
+    </button>
+  </div>
+
+  <script src="sketch.js"></script>
+</body>
+</html>

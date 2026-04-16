@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Truing Stand — Wheel 2</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      background: #0d0d0f;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+    }
+
+    #submit-wrap {
+      position: fixed;
+      bottom: 1.5rem;
+      right:  1.5rem;
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/p5.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.3/addons/p5.sound.min.js"></script>
+
+  <!-- ── Wheel 2 configuration ────────────────────────────────
+       Wheel 2 problem — three adjacent slack drive-side spokes:
+         Spokes 8, 10, 12 are at 85 kgf (drive-side target: ~120 kgf).
+         Three consecutive low drive-side spokes pull the rim toward the
+         non-drive side in that sector — producing visible lateral deviation
+         (~1.4 mm, well above the 0.3 mm target).
+         All non-drive spokes are healthy (~90 kgf).
+         All other drive-side spokes are within ±2 kgf of target.
+
+         Lesson: dish. The two flanges have different targets.
+         Tightening the slack drive spokes pulls the rim back toward drive.
+         Over-tightening throws trueness the other direction.
+  ──────────────────────────────────────────────────────────── -->
+  <script>
+    const WHEEL_CONFIG = {
+      wheelNumber: 2,
+
+      startingTension: [
+        119,  90, 118,  91, 120,  89, 118,  90,   // spokes  0– 7  (all healthy)
+         85,  90,  85,  91,  85,  90, 118,  89,   // spokes  8–15  (spokes 8,10,12 = 85 kgf)
+        119,  91, 120,  90, 118,  89, 119,  91,   // spokes 16–23
+        120,  90, 118,  91, 119,  89, 120,  90    // spokes 24–31
+      ]
+    };
+  </script>
+
+  <div id="submit-wrap">
+    <button id="submit-btn" class="button" onclick="submitWheel()">
+      Submit wheel
+    </button>
+  </div>
+
+  <script src="sketch.js"></script>
+</body>
+</html>
