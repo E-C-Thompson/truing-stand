@@ -448,7 +448,7 @@ function drawTruenessIndicator() {
   textFont('monospace');
   textSize(10);
 
-  const rdX = lx;
+  const rdX = lx - 28;   // push further outboard, clear of spoke tension labels
   const rdY = cy + ARM_HALF + 12;
 
   fill(50, 50, 60);
@@ -557,8 +557,7 @@ function drawSpokeLabels() {
   push();
   textAlign(CENTER, CENTER);
   textFont('monospace');
-  textSize(9);
-  noStroke();
+  textSize(12);
 
   const LABEL_R = (RIM_R + 20) * wheelScale;
 
@@ -566,9 +565,14 @@ function drawSpokeLabels() {
     const angle = spokeRimAngle(i) + wheelAngle;
     const sx = width  / 2 + LABEL_R * Math.cos(angle);
     const sy = height / 2 + LABEL_R * Math.sin(angle);
+
+    // Dark outline so labels read against spoke lines and canvas background
+    strokeWeight(3);
+    stroke(13, 13, 15, 200);   // #0d0d0f at ~78% — matches canvas bg
+
     // Even indices = drive side (Park Tool blue); odd = non-drive (dim)
-    if (i % 2 === 0) fill(0,   94, 196, 100);   // #005EC4 ~40%
-    else             fill(122, 117, 112, 100);   // #7a7570 ~40%
+    if (i % 2 === 0) fill(0,   94, 196, 140);   // #005EC4 ~55%
+    else             fill(122, 117, 112, 140);   // #7a7570 ~55%
     text(Math.round(tension[i]), sx, sy);
   }
 
