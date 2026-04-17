@@ -448,8 +448,8 @@ function drawTruenessIndicator() {
   textFont('monospace');
   textSize(10);
 
-  const rdX = lx - 60;   // push further outboard, clear of spoke tension labels
-  const rdY = cy + ARM_HALF + 12;
+  const rdX = 20;
+  const rdY = height - 40;
 
   fill(50, 50, 60);
   text('trueness', rdX, rdY);
