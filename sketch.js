@@ -243,7 +243,7 @@ function tensionColor(t) {
 function adjustSpoke(i, direction) {
   const delta  = direction * QUARTER_TURN;
   const dSame  =  direction * NEIGHBOR_SAME;
-  const dOpp   = -direction * NEIGHBOR_OPP;
+  const dOpp   =  direction * NEIGHBOR_OPP;
 
   tension[i] = constrain(tension[i] + delta, TENSION_MIN, TENSION_MAX);
 
